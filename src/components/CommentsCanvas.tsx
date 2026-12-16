@@ -1,16 +1,31 @@
+import { useState } from "react";
 import { useThreads } from "@liveblocks/react/suspense";
-import { PlaceThreadButton } from "./PlaceThreadButton";
+import { NewThreadComposer } from "./NewThreadComposer";
 import { CanvasThread } from "./CanvasThread";
 import { ImageCanvas } from "./ImageCanvas";
 import { ZoomControls } from "./ZoomControls";
 import { useViewport } from "../hooks";
-import { imageToScreen } from "../lib/viewport";
+import {
+  imageToScreen,
+  isOnImage,
+  screenToImage,
+  type Point,
+} from "../lib/viewport";
 import canvasImage from "../../public/canvas.jpg";
 
 export function CommentsCanvas() {
   const { threads } = useThreads();
   const { boxRef, view, fit, zoomIn, zoomOut, panBy } =
     useViewport(canvasImage);
+  // The image spot of the comment being written, if any
+  const [draft, setDraft] = useState<Point | null>(null);
+
+  function handleImageClick(point: Point) {
+    if (!view) return;
+    const spot = screenToImage(point, view, canvasImage);
+    // Clicks on the empty area around the image don't start a comment
+    setDraft(isOnImage(spot) ? spot : null);
+  }
 
   return (
     <div
@@ -27,6 +42,7 @@ export function CommentsCanvas() {
         alt="Fjord seen from a cliff"
         view={view}
         onPan={panBy}
+        onClick={handleImageClick}
       />
       {view && (
         <>
@@ -40,6 +56,15 @@ export function CommentsCanvas() {
               />
             ))}
           </div>
+          {draft && (
+            <NewThreadComposer
+              // New spot, new composer: remount so it opens again
+              key={`${draft.x},${draft.y}`}
+              spot={draft}
+              position={imageToScreen(draft, view, canvasImage)}
+              onClose={() => setDraft(null)}
+            />
+          )}
           <ZoomControls
             scale={view.scale}
             onZoomIn={zoomIn}
@@ -48,7 +73,6 @@ export function CommentsCanvas() {
           />
         </>
       )}
-      <PlaceThreadButton />
     </div>
   );
 }
