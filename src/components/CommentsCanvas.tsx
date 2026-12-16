@@ -15,6 +15,8 @@ import canvasImage from "../../public/canvas.jpg";
 
 export function CommentsCanvas() {
   const { threads } = useThreads();
+  // Anyone in the room can write thread metadata, so skip pins that aren't on the image
+  const pinnedThreads = threads.filter((thread) => isOnImage(thread.metadata));
   const { boxRef, view, fit, zoomIn, zoomOut, panBy } =
     useViewport(canvasImage);
   // The image spot of the comment being written, if any
@@ -47,7 +49,7 @@ export function CommentsCanvas() {
       {view && (
         <>
           <div style={{ isolation: "isolate" }}>
-            {threads.map((thread) => (
+            {pinnedThreads.map((thread) => (
               <CanvasThread
                 key={thread.id}
                 thread={thread}
