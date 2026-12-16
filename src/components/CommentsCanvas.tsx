@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useThreads } from "@liveblocks/react/suspense";
-import { NewThreadComposer } from "./NewThreadComposer";
+import { PinComposer } from "./PinComposer";
 import { CanvasThread } from "./CanvasThread";
 import { ImageCanvas } from "./ImageCanvas";
 import { ZoomControls } from "./ZoomControls";
@@ -59,7 +59,7 @@ export function CommentsCanvas() {
             ))}
           </div>
           {draft && (
-            <NewThreadComposer
+            <PinComposer
               // New spot, new composer: remount so it opens again
               key={`${draft.x},${draft.y}`}
               spot={draft}

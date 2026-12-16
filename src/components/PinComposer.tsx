@@ -5,7 +5,7 @@ import { useMaxZIndex } from "../hooks";
 import type { Point } from "../lib/viewport";
 
 // Composer for a new thread at `spot` (image fractions), drawn at screen `position`.
-export function NewThreadComposer({
+export function PinComposer({
   spot,
   position,
   onClose,
