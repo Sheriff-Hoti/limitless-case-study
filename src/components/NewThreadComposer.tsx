@@ -1,5 +1,6 @@
 import { CommentPin, FloatingComposer } from "@liveblocks/react-ui";
-import { useSelf } from "@liveblocks/react/suspense";
+// Not the Suspense version: that one suspends the whole canvas until the live connection is ready.
+import { useSelf } from "@liveblocks/react";
 import { useMaxZIndex } from "../hooks";
 import type { Point } from "../lib/viewport";
 
@@ -26,7 +27,7 @@ export function NewThreadComposer({
       onOpenChange={(open) => !open && onClose()}
     >
       <CommentPin
-        userId={creatorId}
+        userId={creatorId ?? undefined}
         corner="top-left"
         style={{
           position: "absolute",
