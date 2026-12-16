@@ -1,3 +1,11 @@
 node_modules/
-.env.local
+.env
+.env.*
+!.env.example
 .DS_Store
+*.tsbuildinfo
+.vercel
+.next
+out
+next-env.d.ts
+.openidea/
