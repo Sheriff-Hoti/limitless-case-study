@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useThreads } from "@liveblocks/react/suspense";
 import { PinComposer } from "./PinComposer";
 import { CanvasThread } from "./CanvasThread";
@@ -21,9 +21,14 @@ export function CommentsCanvas() {
     useViewport(canvasImage);
   // The image spot of the comment being written, if any
   const [draft, setDraft] = useState<Point | null>(null);
+  // Only one thread is open at a time
+  const [openThreadId, setOpenThreadId] = useState<string | null>(null);
+  // Whether a thread or composer was open when the current press started
+  const popupWasOpen = useRef(false);
 
   function handleImageClick(point: Point) {
-    if (!view) return;
+    // The popup already closed itself on pointer down; this click only dismisses it.
+    if (popupWasOpen.current || !view) return;
     const spot = screenToImage(point, view, canvasImage);
     // Clicks on the empty area around the image don't start a comment
     setDraft(isOnImage(spot) ? spot : null);
@@ -32,6 +37,10 @@ export function CommentsCanvas() {
   return (
     <div
       ref={boxRef}
+      // Capture phase, so we read the state before the popup's own pointer-down handler closes it
+      onPointerDownCapture={() => {
+        popupWasOpen.current = openThreadId !== null || draft !== null;
+      }}
       style={{
         position: "relative",
         width: "100vw",
@@ -55,6 +64,13 @@ export function CommentsCanvas() {
                 thread={thread}
                 // Pins store an image spot; place them where that spot is drawn right now.
                 position={imageToScreen(thread.metadata, view, canvasImage)}
+                open={openThreadId === thread.id}
+                onOpenChange={(open) =>
+                  // Closing must not clear another thread that opened meanwhile
+                  setOpenThreadId((id) =>
+                    open ? thread.id : id === thread.id ? null : id
+                  )
+                }
               />
             ))}
           </div>
