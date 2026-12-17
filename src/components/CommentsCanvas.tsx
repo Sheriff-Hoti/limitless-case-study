@@ -1,3 +1,5 @@
+"use client";
+
 import { useRef, useState, type MouseEvent } from "react";
 import Image from "next/image";
 import { useStatus, useThreads } from "@liveblocks/react/suspense";
