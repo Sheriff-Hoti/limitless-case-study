@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { FloatingThread, CommentPin } from "@liveblocks/react-ui";
 import { ThreadData } from "@liveblocks/client";
 import { useMaxZIndex } from "../hooks";
@@ -16,14 +15,6 @@ export function CanvasThread({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  // Open threads that have just been created
-  useEffect(() => {
-    if (Date.now() - new Date(thread.createdAt).getTime() <= 100) {
-      onOpenChange(true);
-    }
-    // Only on mount: a thread is "just created" once.
-  }, []);
-
   // Used to set z-index higher than other threads when open
   const maxZIndex = useMaxZIndex();
   const currentZIndex = open ? maxZIndex + 1 : thread.metadata?.zIndex || 0;

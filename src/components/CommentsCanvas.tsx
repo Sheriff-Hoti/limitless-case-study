@@ -80,6 +80,10 @@ export function CommentsCanvas() {
               key={`${draft.x},${draft.y}`}
               spot={draft}
               position={imageToScreen(draft, view, canvasImage)}
+              onCreated={(threadId) => {
+                setDraft(null);
+                setOpenThreadId(threadId);
+              }}
               onClose={() => setDraft(null)}
             />
           )}
