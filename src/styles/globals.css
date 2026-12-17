@@ -99,6 +99,19 @@ main {
   place-items: center;
 }
 
+.error {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.error button {
+  padding: 6px 14px;
+  border: 1px solid #00000030;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
 .loading img {
   width: 64px;
   height: 64px;

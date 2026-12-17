@@ -16,6 +16,9 @@ export function CommentsCanvas() {
   const [openThreadId, setOpenThreadId] = useState<string | null>(null);
   // Whether a thread or composer was open when the current press started
   const popupWasOpen = useRef(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  // Bumped on retry, so the image remounts and the browser requests it again
+  const [imageAttempt, setImageAttempt] = useState(0);
 
   // The library swallows the click after a drag, so this only fires on real clicks.
   function handleImageClick(e: MouseEvent<HTMLDivElement>) {
@@ -28,6 +31,23 @@ export function CommentsCanvas() {
       x: (e.clientX - rect.left) / rect.width,
       y: (e.clientY - rect.top) / rect.height,
     });
+  }
+
+  // Pins and zoom only make sense on top of the image, so show just the error.
+  if (imageFailed) {
+    return (
+      <div className="error">
+        <p>Couldn&apos;t load the image.</p>
+        <button
+          onClick={() => {
+            setImageFailed(false);
+            setImageAttempt((n) => n + 1);
+          }}
+        >
+          Retry
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -60,6 +80,7 @@ export function CommentsCanvas() {
               The click goes on this div: the library turns off pointer events on images. */}
           <div className="canvas-content" onClick={handleImageClick}>
             <Image
+              key={imageAttempt}
               src={canvasImage}
               alt="Fjord seen from a cliff"
               // Serve the original file: resized copies would go blurry when zoomed in.
@@ -67,6 +88,7 @@ export function CommentsCanvas() {
               preload
               placeholder="blur"
               draggable={false}
+              onError={() => setImageFailed(true)}
             />
             {threads.map((thread) => (
               <CanvasThread
