@@ -2,6 +2,7 @@ import { useRef, useState, type MouseEvent } from "react";
 import Image from "next/image";
 import { useStatus, useThreads } from "@liveblocks/react/suspense";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
+import { toast } from "sonner";
 import { CanvasThread } from "./CanvasThread";
 import { PinComposer } from "./PinComposer";
 import { ZoomControls } from "./ZoomControls";
@@ -61,7 +62,13 @@ export function CommentsCanvas() {
       // Liveblocks throws unhandled on network errors and drops the comment, so hold
       // every composer submit (new pin, reply, edit) while offline; the text stays.
       onSubmitCapture={(e) => {
-        if (status !== "connected") e.preventDefault();
+        if (status === "connected") return;
+        e.preventDefault();
+        // The "connection lost" toast waits a few seconds, so say why nothing was sent.
+        toast(
+          "Not connected right now. Your comment is kept, send it again in a moment.",
+          { id: "send-blocked" }
+        );
       }}
     >
       <TransformWrapper
