@@ -3,6 +3,10 @@
 import { LiveblocksProvider } from "@liveblocks/react";
 import { PropsWithChildren, Suspense } from "react";
 
+// Liveblocks doesn't mark itself "use client", so server components import these from here.
+export { RoomProvider } from "@liveblocks/react/suspense";
+export { ClientSideSuspense } from "@liveblocks/react";
+
 export function Providers({ children }: PropsWithChildren) {
   return (
     <LiveblocksProvider

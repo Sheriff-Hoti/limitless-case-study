@@ -1,3 +1,5 @@
+"use client";
+
 import { toast, Toaster } from "sonner";
 import { useErrorListener, useLostConnectionListener } from "@liveblocks/react";
 
