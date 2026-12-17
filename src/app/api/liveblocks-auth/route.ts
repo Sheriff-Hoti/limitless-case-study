@@ -7,6 +7,8 @@ import { NextRequest, NextResponse } from "next/server";
  * https://liveblocks.io/docs/api-reference/authentication
  */
 
+const USER_COOKIE = "user";
+
 const liveblocks = new Liveblocks({
   secret: process.env.LIVEBLOCKS_SECRET_KEY!,
 });
@@ -16,8 +18,12 @@ export async function POST(request: NextRequest) {
     return new NextResponse("Missing LIVEBLOCKS_SECRET_KEY", { status: 403 });
   }
 
-  // Get the current user from your database
-  const user = USERS[Math.floor(Math.random() * USERS.length)];
+  // Reuse the user saved in the cookie, so you stay the same person after a reload
+  // and can still edit your own comments. Unknown names get a new random user.
+  const savedName = request.cookies.get(USER_COOKIE)?.value;
+  const user =
+    USERS.find((u) => u.name === savedName) ??
+    USERS[Math.floor(Math.random() * USERS.length)];
 
   // Create a session for the current user (access token auth)
   const session = liveblocks.prepareSession(user.id, {
@@ -29,5 +35,12 @@ export async function POST(request: NextRequest) {
 
   // Authorize the user and return the result
   const { status, body } = await session.authorize();
-  return new NextResponse(body, { status });
+  const response = new NextResponse(body, { status });
+  // The value is the user's name, e.g. "Charlie Layne"
+  response.cookies.set(USER_COOKIE, user.name, {
+    httpOnly: true,
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 365,
+  });
+  return response;
 }
