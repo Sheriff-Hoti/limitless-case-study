@@ -37,25 +37,25 @@ main {
   max-width: 680px;
 }
 
-.image-canvas {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
+.canvas-wrapper {
   cursor: grab;
-  touch-action: none; /* we handle touch panning ourselves */
-  user-select: none;
 }
 
-.image-canvas:active {
+.canvas-wrapper:active {
   cursor: grabbing;
 }
 
-.image-canvas img {
+.canvas-content {
+  position: relative; /* pins are placed in % of the image */
+}
+
+.canvas-content img {
+  display: block;
+}
+
+.pin {
   position: absolute;
-  top: 0;
-  left: 0;
-  max-width: none;
-  transform-origin: 0 0;
+  transform-origin: 0 0; /* KeepScale scales around the pin's tip */
 }
 
 .zoom-controls {
