@@ -4,11 +4,11 @@ import { toast, Toaster } from "sonner";
 import { useErrorListener, useLostConnectionListener } from "@liveblocks/react";
 
 // One id, so each connection toast replaces the previous one.
-const id = "connection";
+const CONNECTION_TOAST_ID = "connection";
 
 function showFailed() {
   toast.error("Couldn't reconnect. Comments won't sync until you reload.", {
-    id,
+    id: CONNECTION_TOAST_ID,
     duration: Infinity,
     action: { label: "Reload", onClick: () => location.reload() },
   });
@@ -20,10 +20,13 @@ export function ConnectionToasts() {
     if (event === "lost") {
       toast.warning(
         "Connection lost. Reconnecting… You can send comments again once you're back.",
-        { id, duration: Infinity }
+        { id: CONNECTION_TOAST_ID, duration: Infinity }
       );
     } else if (event === "restored") {
-      toast.success("Back online.", { id, duration: 3000 });
+      toast.success("Back online.", {
+        id: CONNECTION_TOAST_ID,
+        duration: 3000,
+      });
     } else {
       showFailed();
     }
