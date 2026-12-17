@@ -22,7 +22,8 @@ export function CanvasThread({
       thread={thread}
       open={open}
       onOpenChange={onOpenChange}
-      side="right"
+      // Open towards the middle of the image; Radix still flips at the window edge
+      side={thread.metadata.x > 0.5 ? "left" : "right"}
     >
       <KeepScale
         className="pin"
