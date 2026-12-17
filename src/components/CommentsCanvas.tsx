@@ -32,7 +32,10 @@ export function CommentsCanvas() {
   return (
     <div
       onPointerDownCapture={() => {
-        popupWasOpen.current = openThreadId !== null || draft !== null;
+        // The open thread can vanish (failed save, deleted by someone else), so check it still exists.
+        popupWasOpen.current =
+          threads.some((thread) => thread.id === openThreadId) ||
+          draft !== null;
       }}
     >
       <TransformWrapper
