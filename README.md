@@ -1,120 +1,85 @@
-# Full Stack Developer Case Study
+# Image Commenting App
 
-Thank you for taking part in our hiring process. This case study is the second stage. It has one required coding task (Part B) and one optional written task (Part A).
+Figma-style comments on an image, built on [Liveblocks](https://liveblocks.io) and Next.js. Click anywhere on the image to leave a comment pinned to that spot, then pan and zoom freely while the pins stay put.
 
-**Deadline:** please submit within **72 hours** of receiving this link.
+The original assignment is in [BRIEF.md](BRIEF.md).
 
-# Rules
+## Setup
 
-1. **AI tools are allowed.** You may use any AI coding tools you like (Copilot, Cursor, Claude, ChatGPT and similar). The team you would join uses AI every day. What matters is that the result is good and that you understand it.
-2. **You will explain it live.** If you move to the next stage, you will walk the team through your code and explain your decisions, line by line if asked. Only submit code you can fully explain, whoever or whatever wrote it.
-3. **Add an AI usage note.** In your README, add a short section called "AI usage" covering: which tools you used, what you used them for, and at least one thing the AI got wrong or that you changed, and why.
-4. **Commit in small steps.** Make regular commits with clear messages as you work. Your commit history helps us see your process.
-5. **Partial is fine.** Focus on doing the core features well. A clean, working subset beats a rushed, complete one.
+Requires Node.js and [pnpm](https://pnpm.io).
 
-# Part B: Image Commenting App (Required)
+1. Install dependencies:
+   ```bash
+   pnpm install
+   ```
+2. Add your Liveblocks secret key. Create a free account at [liveblocks.io](https://liveblocks.io), copy the secret key from the dashboard, then:
+   ```bash
+   cp .env.example .env.local
+   # set LIVEBLOCKS_SECRET_KEY=sk_... in .env.local
+   ```
+   The key is needed for both `pnpm dev` and `pnpm build`.
+3. Run it:
+   ```bash
+   pnpm dev
+   ```
+   and open http://localhost:3000.
 
-Build a React app that lets users add comments to an image on a canvas, similar to commenting in design tools like Figma. Use [Liveblocks](https://liveblocks.io/docs) as the real time collaboration layer.
+## How it works
 
-## Starter code
+### As a user, I can…
 
-Start from the official Liveblocks canvas comments example:
-[Liveblocks Canvas Comments Example](https://github.com/liveblocks/liveblocks/tree/main/examples/nextjs-comments-canvas)
+- **…click anywhere on the image to start a comment** at that exact spot. A composer opens next to a pin; once I post, the thread opens.
+- **…drag to pan and zoom** with the mouse wheel, a pinch, or the `−` / `+` buttons. The percentage button fits the image back to the screen.
+- **…trust that pins stay on their spot** at every zoom level and while panning. A pin placed on a person's head stays on that head at 10% and at 500%, and the pin itself stays the same size.
+- **…open a thread and have it face inwards.** A pin on the right half of the image opens its thread to the left, a pin on the left half opens to the right, so threads don't hang off the edge of the image.
+- **…open one thread at a time.** Clicking outside an open thread just closes it, instead of also starting a new comment.
+- **…see other people's comments in real time**, through Liveblocks.
 
-Clone it, run `npm install` and `npm run dev`, and build from there.
+### Under the hood
 
-**Liveblocks key:** the example needs a Liveblocks API key. Create a free account at [liveblocks.io](https://liveblocks.io), copy your secret key from the dashboard, and follow the example's README to add it to `.env.local`. Do **not** commit your key.
+- **Pan and zoom** use [react-zoom-pan-pinch](https://github.com/BetterTyped/react-zoom-pan-pinch). It handles dragging, wheel and pinch zoom, fitting the image on load, and ignoring the click at the end of a drag.
+- **Pins are stored as fractions of the image** (`x` and `y` from 0 to 1) in the thread's metadata, not as screen pixels. They're rendered inside the same element that gets zoomed, at `left: x * 100%; top: y * 100%`, so the library's transform moves them together with the image. `KeepScale` cancels the zoom on the pin itself so it keeps its size.
+- **The left/right flip** uses `side={x > 0.5 ? "left" : "right"}` on Liveblocks' `FloatingThread` / `FloatingComposer`. These are built on Radix popovers, which also flip or shift when the window edge is in the way. So the thread opens towards the middle of the image, and never off-screen.
+- **State** stays local to `CommentsCanvas`: the draft pin's position and the id of the open thread. Threads themselves live in Liveblocks (`useThreads`). No global store was needed.
 
-## Core features
+## Error handling
 
-**1. Image comments**
+| What goes wrong                      | What the user sees                                                                                                                                                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Connection lost**                  | A toast at the top centre: "Connection lost. Reconnecting…". It turns into "Back online." when the connection returns. Liveblocks waits a few seconds before reporting a loss, so short blips don't show anything. |
+| **Liveblocks gives up reconnecting** | An error toast with a **Reload** button.                                                                                                                                                                           |
+| **Posting while offline**            | The submit is held and the composer **keeps the text**, so it can be sent once the connection is back. Without this, Liveblocks would show the comment, then silently drop it and throw an unhandled error.        |
+| **The server rejects a save**        | The comment disappears (Liveblocks rolls it back) and a toast says "Couldn't save your change. Please try again."                                                                                                  |
+| **Empty comment**                    | Can't be sent: the Liveblocks composer blocks empty submits.                                                                                                                                                       |
+| **The image doesn't load**           | "Couldn't load the image." with a **Retry** button, in place of the canvas. Pins and zoom are hidden, since they only make sense on top of the image.                                                              |
 
-* Click anywhere on the image to add a comment anchored to that exact spot.
-* Comment threads flip between left and right alignment based on position. If a comment is too close to the right edge of the image, it should open inwards.
-* Comment positions must stay correct at every zoom level, so each comment stays on its original anchor point.
+Toasts use [sonner](https://sonner.emilkowal.ski). The connection toasts share one id, so they replace each other instead of stacking.
 
-**2. Canvas interactions**
+## Known limits
 
-* Drag the image to pan.
-* Zoom in and out controls.
-* Comments keep their position relative to the image while panning and zooming.
+- If the network is already down when the page first loads, no toast appears. Liveblocks only reports a lost connection after it has connected once.
+- Deleting, reacting and resolving aren't held while offline the way posting is.
+- If the server rejects a new comment, its text is lost, because Liveblocks has already cleared the composer.
 
-## Optional features
+## AI usage
 
-* Responsive design for different screen sizes.
-* Editing existing comments.
+**Tools:** [Claude Code](https://claude.com/claude-code), used heavily throughout.
 
-## Design reference
+**What I used it for:**
 
-Use these as a guide. Working functionality matters more than matching the design exactly.
+- **Setup:** starting from the Liveblocks example, switching to pnpm, and getting the project running.
+- **Feature work:** placing pins, pan and zoom, the left/right flip, and the error handling.
+- **Testing:** Claude Code drove a real browser (through the Orca CLI) to check every feature and every error case:
+  - pins at several zoom levels and after panning;
+  - threads flipping;
+  - lost connections and reconnects;
+  - comments posted while offline;
+  - the server rejecting a save;
+  - the image failing to load.
 
-![Comment input on image](assets/example-1.png)
+  It closed the live WebSocket, failed HTTP requests, and moved the image file out of the build output to get real 404s.
 
-![Comment pin on image](assets/example-2.png)
+**What it got wrong, and what I changed:**
 
-![Comment thread expanded](assets/example-3.png)
-
-You may improve the design or add libraries if they help usability. Any icon library is fine.
-
-## How we evaluate
-
-Since AI tools are allowed, we care most about the quality of your decisions: how the code is structured, how you solved the hard parts (comments staying anchored through zoom and pan, the left and right flip), how you handle errors, and how well you can explain all of it.
-
-* **Functionality:** does the app work as expected?
-* **Code quality:** is the code organised, clean, maintainable and testable?
-* **State management:** is state handled efficiently across components?
-* **Error handling:** how does the app behave when things go wrong (for example a failed connection, an empty comment, or an image that does not load)?
-* **UI and UX:** is the experience thoughtful and easy to use?
-
-**Time expectation:** about 4 hours.
-
-# Part A: Product Thinking (Optional)
-
-This part is optional. Complete it if you have time. It is a good chance to show how you think about building the right thing, not just building things right.
-
-Write your answer in `RESPONSE.md`. No code is needed. Expect about 60 to 90 minutes.
-
-## The request
-
-A customer of a content review platform has asked for this feature:
-
-> "Users should be prevented from submitting for review until all AI suggestions have been actively reviewed and given a response."
-
-## Product context
-
-The platform helps teams prepare content before it goes to a human reviewer for approval. A typical flow:
-
-1. A user creates or edits a piece of content.
-2. The platform's AI generates suggestions about issues in that content.
-3. The user can look through those suggestions.
-4. The user submits the content for human review.
-
-Today, users can submit for review without explicitly responding to the AI suggestions.
-
-You have also heard from three stakeholders:
-
-* One says users skip obvious AI suggestions, which creates unnecessary review rounds.
-* Another wants a clearer audit trail showing that suggestions were considered.
-* A third worries that a blanket rule will add friction and slow people down.
-
-## Your task
-
-Answer three things in `RESPONSE.md`:
-
-1. **Questions you would ask.** What would you ask the customer or internal stakeholders to understand the problem and avoid building the wrong thing?
-2. **How you would learn more without them.** The customer is unavailable for a week. What data, product behaviour, people or other sources would you look at to reduce uncertainty?
-3. **A developer ready ticket.** Write the ticket you would hand to engineering. It should be specific enough to estimate and start work, and should clearly list open questions, assumptions and dependencies.
-
-You do not need to design the UI in detail. Make reasonable assumptions and label them clearly. We care more about your thinking than finding one correct answer.
-
-# How to submit
-
-1. Click **Use this template** at the top of this repository to create your own copy (or clone it).
-2. Build Part B in your repository, and add setup instructions to your README so we can run it in a few minutes.
-3. If you do Part A, write it in `RESPONSE.md`.
-4. Push your work to your own GitHub repository. If it is private, give access to this GitHub account.
-5. Email the link to **info@limitlessoutsourcing.com** with the subject "Case Study: Your Full Name".
-
-Good luck. We look forward to seeing your work.
-
-Limitless Outsourcing Team
+- **Pan and zoom.** The first version of pan and zoom was hand-written with Claude Code. The logic ended up cluttered and spread across several files: a custom viewport, coordinate maths, and its own handling for clicks versus drags. Pan, zoom and pins staying anchored are the core features of this app, so I replaced it all with react-zoom-pan-pinch. I had Claude audit the library first: maintainers, dependencies, install scripts, and what the code actually does. A well-tested library for the core interaction was worth more than custom code I'd have to maintain.
+- **Offline comments.** At one point Claude concluded that Liveblocks retries comments posted while offline. When I asked how that worked, it checked the Liveblocks source and found the test had been wrong: Liveblocks keeps its own copy of `fetch`, so the test never failed any HTTP requests. In reality the comment is silently dropped and an unhandled error is thrown. That finding led to holding submits while offline.
