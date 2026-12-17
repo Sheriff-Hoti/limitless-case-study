@@ -22,6 +22,8 @@ export function PinComposer({
   return (
     <FloatingComposer
       defaultOpen
+      // Open towards the middle of the image, like CanvasThread
+      side={spot.x > 0.5 ? "left" : "right"}
       onComposerSubmit={({ body, attachments }, event) => {
         // Create the thread ourselves (instead of the composer) so we get its id and can open it
         event.preventDefault();
