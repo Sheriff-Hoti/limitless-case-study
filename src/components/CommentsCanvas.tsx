@@ -79,6 +79,8 @@ export function CommentsCanvas() {
         maxScale={5}
         // Scale added per pixel of wheel delta; the default 0.015 jumps ~150% per notch
         wheel={{ step: 0.002 }}
+        // A click places a comment, so a double-click shouldn't also zoom
+        doubleClick={{ disabled: true }}
       >
         <TransformComponent
           wrapperClass="canvas-wrapper"
