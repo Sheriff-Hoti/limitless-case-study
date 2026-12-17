@@ -1,6 +1,6 @@
 import { useRef, useState, type MouseEvent } from "react";
 import Image from "next/image";
-import { useThreads } from "@liveblocks/react/suspense";
+import { useStatus, useThreads } from "@liveblocks/react/suspense";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { CanvasThread } from "./CanvasThread";
 import { PinComposer } from "./PinComposer";
@@ -9,6 +9,7 @@ import canvasImage from "../../public/canvas.jpg";
 
 export function CommentsCanvas() {
   const { threads } = useThreads();
+  const status = useStatus();
   // Spot of the comment being written, as fractions of the image size
   const [draft, setDraft] = useState<{ x: number; y: number } | null>(null);
   // Only one thread is open at a time
@@ -32,7 +33,15 @@ export function CommentsCanvas() {
   return (
     <div
       onPointerDownCapture={() => {
-        popupWasOpen.current = openThreadId !== null || draft !== null;
+        // The open thread can vanish (failed save, deleted by someone else), so check it still exists.
+        popupWasOpen.current =
+          threads.some((thread) => thread.id === openThreadId) ||
+          draft !== null;
+      }}
+      // Liveblocks throws unhandled on network errors and drops the comment, so hold
+      // every composer submit (new pin, reply, edit) while offline; the text stays.
+      onSubmitCapture={(e) => {
+        if (status !== "connected") e.preventDefault();
       }}
     >
       <TransformWrapper

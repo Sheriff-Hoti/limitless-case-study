@@ -7,12 +7,14 @@ import { Loading } from "../components/Loading";
 import { ClientSideSuspense } from "@liveblocks/react";
 import { ErrorBoundary } from "react-error-boundary";
 import { CommentsCanvas } from "../components/CommentsCanvas";
+import { ConnectionToasts } from "../components/ConnectionToasts";
 
 export default function Page() {
   const roomId = useExampleRoomId("liveblocks:examples:nextjs-comments-canvas");
 
   return (
     <RoomProvider id={roomId}>
+      <ConnectionToasts />
       <ErrorBoundary
         fallback={
           <div className="error">There was an error while getting threads.</div>
