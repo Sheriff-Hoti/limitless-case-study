@@ -35,7 +35,13 @@ export function CommentsCanvas() {
         popupWasOpen.current = openThreadId !== null || draft !== null;
       }}
     >
-      <TransformWrapper fitOnInit minScale={0.1} maxScale={5}>
+      <TransformWrapper
+        fitOnInit
+        minScale={0.1}
+        maxScale={5}
+        // Scale added per pixel of wheel delta; the default 0.015 jumps ~150% per notch
+        wheel={{ step: 0.002 }}
+      >
         <TransformComponent
           wrapperClass="canvas-wrapper"
           // Inline, because the library's injected CSS would override a class
