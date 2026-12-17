@@ -1,5 +1,5 @@
 import { Liveblocks } from "@liveblocks/node";
-import { NAMES } from "../../../database";
+import { USERS } from "../../../database";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
@@ -16,15 +16,12 @@ export async function POST(request: NextRequest) {
     return new NextResponse("Missing LIVEBLOCKS_SECRET_KEY", { status: 403 });
   }
 
-  // Get the current user's unique id from your database
-  const userIndex = Math.floor(Math.random() * NAMES.length);
+  // Get the current user from your database
+  const user = USERS[Math.floor(Math.random() * USERS.length)];
 
   // Create a session for the current user (access token auth)
-  const session = liveblocks.prepareSession(`user-${userIndex}`, {
-    userInfo: {
-      name: NAMES[userIndex],
-      avatar: `https://liveblocks.io/avatars/avatar-${userIndex}.png`,
-    },
+  const session = liveblocks.prepareSession(user.id, {
+    userInfo: { name: user.name, avatar: user.avatar },
   });
 
   // Use a naming pattern to allow access to rooms with a wildcard

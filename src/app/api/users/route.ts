@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { NAMES } from "../../../database";
+import { USERS } from "../../../database";
 
 /**
  * Get users' info from their ID
@@ -7,16 +7,8 @@ import { NAMES } from "../../../database";
  */
 
 function getUser(userId: string) {
-  if (!userId.startsWith("user-")) {
-    return;
-  }
-
-  const userIndex = Number(userId.replace(/^\D+/g, "")) ?? 0;
-
-  return {
-    name: NAMES[userIndex],
-    avatar: `https://liveblocks.io/avatars/avatar-${userIndex}.png`,
-  };
+  const user = USERS.find((u) => u.id === userId);
+  return user && { name: user.name, avatar: user.avatar };
 }
 
 export async function GET(request: NextRequest) {
