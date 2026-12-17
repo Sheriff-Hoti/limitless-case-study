@@ -16,10 +16,10 @@ export function useMaxZIndex() {
   }, [threads]);
 }
 
-const NARROW = "(max-width: 640px)";
+const NARROW_QUERY = "(max-width: 640px)";
 
 function subscribeToNarrow(onChange: () => void) {
-  const query = matchMedia(NARROW);
+  const query = matchMedia(NARROW_QUERY);
   query.addEventListener("change", onChange);
   return () => query.removeEventListener("change", onChange);
 }
@@ -31,7 +31,7 @@ function subscribeToNarrow(onChange: () => void) {
 export function usePopupSide(x: number) {
   const narrow = useSyncExternalStore(
     subscribeToNarrow,
-    () => matchMedia(NARROW).matches,
+    () => matchMedia(NARROW_QUERY).matches,
     () => false
   );
   if (narrow) return "bottom";
