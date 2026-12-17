@@ -10,6 +10,7 @@ declare global {
     };
     // Custom metadata set on threads, for useThreads, useCreateThread, etc.
     ThreadMetadata: {
+      // Pin spot as fractions of the image size, 0..1
       x: number;
       y: number;
       zIndex: number;
