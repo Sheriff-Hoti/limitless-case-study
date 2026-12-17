@@ -33,13 +33,17 @@ Requires Node.js and [pnpm](https://pnpm.io).
 - **…trust that pins stay on their spot** at every zoom level and while panning. A pin placed on a person's head stays on that head at 10% and at 500%, and the pin itself stays the same size.
 - **…open a thread and have it face inwards.** A pin on the right half of the image opens its thread to the left, a pin on the left half opens to the right, so threads don't hang off the edge of the image.
 - **…open one thread at a time.** Clicking outside an open thread just closes it, instead of also starting a new comment.
+- **…edit or delete my own comments** from the `⋯` menu on a comment. I stay the same user after a reload, so this still works for comments I posted earlier.
+- **…use it on my phone.** On small screens, threads and the new-comment box open below the pin instead of beside it, so they always fit on screen.
 - **…see other people's comments in real time**, through Liveblocks.
 
 ### Under the hood
 
 - **Pan and zoom** use [react-zoom-pan-pinch](https://github.com/BetterTyped/react-zoom-pan-pinch). It handles dragging, wheel and pinch zoom, fitting the image on load, and ignoring the click at the end of a drag.
 - **Pins are stored as fractions of the image** (`x` and `y` from 0 to 1) in the thread's metadata, not as screen pixels. They're rendered inside the same element that gets zoomed, at `left: x * 100%; top: y * 100%`, so the library's transform moves them together with the image. `KeepScale` cancels the zoom on the pin itself so it keeps its size.
-- **The left/right flip** uses `side={x > 0.5 ? "left" : "right"}` on Liveblocks' `FloatingThread` / `FloatingComposer`. These are built on Radix popovers, which also flip or shift when the window edge is in the way. So the thread opens towards the middle of the image, and never off-screen.
+- **The left/right flip** uses `side={x > 0.5 ? "left" : "right"}` on Liveblocks' `FloatingThread` / `FloatingComposer`. These are built on Radix popovers, which also flip or shift when the window edge is in the way. So the thread opens towards the middle of the image, and never off-screen. The rule lives in the `usePopupSide` hook.
+- **Small screens** (640px wide or less): `usePopupSide` returns `"bottom"` instead. On a phone, a 350px popup has no room on either side of a pin. Radix can't move a side-opening popup sideways, but it can move one that opens below the pin, so it stays on screen.
+- **Users** are a fixed demo list (`src/database.ts`). The auth route picks one at random on the first visit and remembers it in a `user` cookie, so you keep the same identity and can edit your own comments after a reload.
 - **State** stays local to `CommentsCanvas`: the draft pin's position and the id of the open thread. Threads themselves live in Liveblocks (`useThreads`). No global store was needed.
 
 ## Error handling
