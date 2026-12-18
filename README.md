@@ -29,7 +29,7 @@ Requires Node.js and [pnpm](https://pnpm.io).
 ### As a user, I can…
 
 - **…click anywhere on the image to start a comment** at that exact spot. A composer opens next to a pin; once I post, the thread opens.
-- **…drag to pan and zoom** with the mouse wheel, a pinch, or the `−` / `+` buttons. The percentage button fits the image back to the screen.
+- **…drag to pan and zoom** with the mouse wheel, a pinch, or the `−` / `+` buttons. The percentage button fits the image back to the screen. Double-clicking doesn't zoom, because a click already starts a comment.
 - **…trust that pins stay on their spot** at every zoom level and while panning. A pin placed on a person's head stays on that head at 10% and at 500%, and the pin itself stays the same size.
 - **…open a thread and have it face inwards.** A pin on the right half of the image opens its thread to the left, a pin on the left half opens to the right, so threads don't hang off the edge of the image.
 - **…open one thread at a time.** Clicking outside an open thread just closes it, instead of also starting a new comment.
@@ -44,18 +44,20 @@ Requires Node.js and [pnpm](https://pnpm.io).
 - **The left/right flip** uses `side={x > 0.5 ? "left" : "right"}` on Liveblocks' `FloatingThread` / `FloatingComposer`. These are built on Radix popovers, which also flip or shift when the window edge is in the way. So the thread opens towards the middle of the image, and never off-screen. The rule lives in the `usePopupSide` hook.
 - **Small screens** (640px wide or less): `usePopupSide` returns `"bottom"` instead. On a phone, a 350px popup has no room on either side of a pin. Radix can't move a side-opening popup sideways, but it can move one that opens below the pin, so it stays on screen.
 - **Users** are a fixed demo list (`src/database.ts`). The auth route picks one at random on the first visit and remembers it in a `user` cookie, so you keep the same identity and can edit your own comments after a reload.
+- **Room:** everyone joins one Liveblocks room, `limitless:image-comments` (set in `src/app/page.tsx`). The app has its own room because the Liveblocks example's room stores pins in screen pixels, which this app would draw off the image.
 - **State** stays local to `CommentsCanvas`: the draft pin's position and the id of the open thread. Threads themselves live in Liveblocks (`useThreads`). No global store was needed.
 
 ## Error handling
 
-| What goes wrong                      | What the user sees                                                                                                                                                                                                 |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Connection lost**                  | A toast at the top centre: "Connection lost. Reconnecting…". It turns into "Back online." when the connection returns. Liveblocks waits a few seconds before reporting a loss, so short blips don't show anything. |
-| **Liveblocks gives up reconnecting** | An error toast with a **Reload** button.                                                                                                                                                                           |
-| **Posting while offline**            | The submit is held and the composer **keeps the text**, so it can be sent once the connection is back. Without this, Liveblocks would show the comment, then silently drop it and throw an unhandled error.        |
-| **The server rejects a save**        | The comment disappears (Liveblocks rolls it back) and a toast says "Couldn't save your change. Please try again."                                                                                                  |
-| **Empty comment**                    | Can't be sent: the Liveblocks composer blocks empty submits.                                                                                                                                                       |
-| **The image doesn't load**           | "Couldn't load the image." with a **Retry** button, in place of the canvas. Pins and zoom are hidden, since they only make sense on top of the image.                                                              |
+| What goes wrong                      | What the user sees                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Connection lost**                  | A toast at the top centre: "Connection lost. Reconnecting…". It turns into "Back online." when the connection returns. Liveblocks waits a few seconds before reporting a loss, so short blips don't show anything.                                                                                                                                                |
+| **Liveblocks gives up reconnecting** | An error toast with a **Reload** button.                                                                                                                                                                                                                                                                                                                          |
+| **Posting while offline**            | The submit is held and the composer **keeps the text**, so it can be sent once the connection is back. A toast says "Not connected right now. Your comment is kept; send it again in a moment.", so a press during a short blip doesn't silently do nothing. Without this, Liveblocks would show the comment, then silently drop it and throw an unhandled error. |
+| **The server rejects a save**        | The comment disappears (Liveblocks rolls it back) and a toast says "Couldn't save your change. Please try again."                                                                                                                                                                                                                                                 |
+| **Empty comment**                    | Can't be sent: the Liveblocks composer blocks empty submits.                                                                                                                                                                                                                                                                                                      |
+| **The comments don't load**          | "Couldn't load the comments." with a **Reload** button. Liveblocks retries on its own for about 35 seconds before this shows.                                                                                                                                                                                                                                     |
+| **The image doesn't load**           | "Couldn't load the image." with a **Retry** button, in place of the canvas. Pins and zoom are hidden, since they only make sense on top of the image.                                                                                                                                                                                                             |
 
 Toasts use [sonner](https://sonner.emilkowal.ski). The connection toasts share one id, so they replace each other instead of stacking.
 
@@ -64,6 +66,7 @@ Toasts use [sonner](https://sonner.emilkowal.ski). The connection toasts share o
 - If the network is already down when the page first loads, no toast appears. Liveblocks only reports a lost connection after it has connected once.
 - Deleting, reacting and resolving aren't held while offline the way posting is.
 - If the server rejects a new comment, its text is lost, because Liveblocks has already cleared the composer.
+- Right after the network drops, Liveblocks still counts as connected until a heartbeat goes unanswered: about 2 seconds, or up to 30 if the browser doesn't notice the drop (e.g. wifi up but no internet). A comment posted in that window is lost the same way.
 
 ## AI usage
 
